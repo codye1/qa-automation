@@ -16,7 +16,6 @@ export class CachedRateProvider implements RateProvider {
     private cache: RateCache,
     private ttlMs = 60_000,
   ) {}
-
   async getRate(from: string, to: string): Promise<number> {
     const key = `${from}->${to}`;
     const now = Date.now();
