@@ -1,36 +1,27 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.use({
   baseURL: 'https://the-internet.herokuapp.com',
   storageState: { cookies: [], origins: [] },
 });
 
-// Облікові дані навчального стенду The Internet
 const VALID_USER = 'tomsmith';
 const VALID_PASSWORD = 'SuperSecretPassword!';
 
 test.describe('Сторінка /login (варіант 3)', () => {
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
+  test.beforeEach(async ({ internetLoginPage }) => {
+    await internetLoginPage.open();
   });
 
-  // Тест 1: коректні дані
-  test('вхід із коректними даними', async ({ page }) => {
-    await page.getByLabel('Username').fill(VALID_USER);
-    await page.getByLabel('Password').fill(VALID_PASSWORD);
-    await page.getByRole('button', { name: 'Login' }).click();
+  test('вхід із коректними даними', async ({ internetLoginPage, page }) => {
+    await internetLoginPage.loginAs(VALID_USER, VALID_PASSWORD);
 
-    // Адреса та повідомлення
     await expect(page).toHaveURL(/\/secure$/);
-    await expect(page.locator('#flash'))
+    await expect(internetLoginPage.flash)
       .toContainText('You logged into a secure area!');
-
-    // Кнопка виходу присутня
-    await expect(page.getByRole('link', { name: 'Logout' })).toBeVisible();
+    await expect(internetLoginPage.logoutLink).toBeVisible();
   });
 
-  // Тест 2: некоректні дані (два набори — дві незалежні перевірки)
   const invalidCases = [
     {
       title: 'неправильне ім’я користувача',
@@ -46,18 +37,16 @@ test.describe('Сторінка /login (варіант 3)', () => {
     },
   ];
 
-  for (const c of invalidCases) {
-    test(`вхід із некоректними даними: ${c.title}`, async ({ page }) => {
-      await page.getByLabel('Username').fill(c.username);
-      await page.getByLabel('Password').fill(c.password);
-      await page.getByRole('button', { name: 'Login' }).click();
+  for (const testCase of invalidCases) {
+    test(`вхід із некоректними даними: ${testCase.title}`, async ({
+      internetLoginPage,
+      page,
+    }) => {
+      await internetLoginPage.loginAs(testCase.username, testCase.password);
 
-      // Користувач залишається на сторінці входу
       await expect(page).toHaveURL(/\/login$/);
-      await expect(page.locator('#flash')).toContainText(c.message);
-
-      // Кнопки виходу немає
-      await expect(page.getByRole('link', { name: 'Logout' })).toHaveCount(0);
+      await expect(internetLoginPage.flash).toContainText(testCase.message);
+      await expect(internetLoginPage.logoutLink).toHaveCount(0);
     });
   }
 });

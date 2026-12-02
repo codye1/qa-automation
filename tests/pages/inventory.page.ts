@@ -23,6 +23,14 @@ export class InventoryPage {
     await this.sort.selectOption(option);
   }
 
+  async productCount(): Promise<number> {
+    return this.cards.count();
+  }
+
+  async productNames(): Promise<string[]> {
+    return this.cards.locator('.inventory_item_name').allTextContents();
+  }
+
   async prices(): Promise<number[]> {
     const texts = await this.cards.locator('.inventory_item_price').allTextContents();
     return texts.map((t) => Number(t.replace('$', '')));

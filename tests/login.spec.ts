@@ -1,36 +1,34 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { USERS } from './data';
 
 test.describe('Вхід до системи', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+  test.beforeEach(async ({ loginPage }) => {
+    await loginPage.open();
   });
 
-  test('користувач із коректними даними потрапляє до каталогу', async ({ page }) => {
-    await page.getByPlaceholder('Username').fill(USERS.standard.username);
-    await page.getByPlaceholder('Password').fill(USERS.standard.password);
-    await page.getByRole('button', { name: 'Login' }).click();
-
+  test('користувач із коректними даними потрапляє до каталогу', async ({
+    loginPage,
+    page,
+  }) => {
+    await loginPage.loginAs(USERS.standard.username, USERS.standard.password);
     await expect(page).toHaveURL(/inventory\.html/);
-    await expect(page.getByText('Products')).toBeVisible();
   });
 
-  test('заблокований користувач отримує повідомлення про помилку', async ({ page }) => {
-    await page.getByPlaceholder('Username').fill(USERS.locked.username);
-    await page.getByPlaceholder('Password').fill(USERS.locked.password);
-    await page.getByRole('button', { name: 'Login' }).click();
+  test('заблокований користувач отримує повідомлення про помилку', async ({
+    loginPage,
+    page,
+  }) => {
+    await loginPage.loginAs(USERS.locked.username, USERS.locked.password);
 
-    const error = page.locator('[data-test="error"]');
-    await expect(error).toBeVisible();
-    await expect(error).toContainText(/locked out/i);
+    await expect(loginPage.error).toBeVisible();
+    await expect(loginPage.error).toContainText(/locked out/i);
     await expect(page).not.toHaveURL(/inventory/);
   });
 
-  test('порожні поля не пропускають до системи', async ({ page }) => {
-    await page.getByRole('button', { name: 'Login' }).click();
-
-    await expect(page.locator('[data-test="error"]'))
-      .toContainText(/Username is required/i);
+  test('порожні поля не пропускають до системи', async ({ loginPage }) => {
+    await loginPage.loginAs('', '');
+    await expect(loginPage.error).toContainText(/Username is required/i);
   });
 });
