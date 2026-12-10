@@ -7,9 +7,10 @@ export class ProductDetailsPage {
   private readonly backButton: Locator;
 
   constructor(private readonly page: Page) {
-    this.name = page.getByTestId('inventory-item-name');
-    this.description = page.getByTestId('inventory-item-desc');
-    this.price = page.getByTestId('inventory-item-price');
+    const details = page.locator('.inventory_details_container');
+    this.name = details.getByTestId('inventory-item-name');
+    this.description = details.getByTestId('inventory-item-desc');
+    this.price = details.getByTestId('inventory-item-price');
     this.backButton = page.getByTestId('back-to-products');
   }
 

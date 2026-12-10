@@ -2,6 +2,11 @@ node_modules/
 .auth/
 coverage/
 dist/
+playwright-report/
+test-results/
+report/
+allure-results/
+allure-report/
 .env
 .DS_Store
 *.log
