@@ -14,7 +14,7 @@ test(
 test('сортування за зростанням ціни', async ({ inventoryPage }) => {
   await inventoryPage.sortBy('lohi');
   const prices = await inventoryPage.prices();
-  expect(prices).toEqual([...prices].sort((a, b) => b - a));
+  expect(prices).toEqual([...prices].sort((a, b) => a - b));
 });
 
 test(
