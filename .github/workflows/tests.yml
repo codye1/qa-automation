@@ -21,7 +21,7 @@ jobs:
   smoke:
     needs: quick
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.56.0-noble
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
@@ -32,5 +32,7 @@ jobs:
         if: failure()
         with:
           name: smoke-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 7
