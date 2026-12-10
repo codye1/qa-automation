@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
   quick:
     runs-on: ubuntu-latest
@@ -39,7 +43,7 @@ jobs:
   regression:
     needs: smoke
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.56.0-noble
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob
+      - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob,allure-playwright
         env:
           HOME: /root
       - uses: actions/upload-artifact@v4
@@ -55,23 +59,100 @@ jobs:
         with:
           name: blob-${{ matrix.shard }}
           path: blob-report/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-${{ matrix.shard }}
+          path: allure-results/
+          if-no-files-found: warn
+          retention-days: 7
 
   report:
     needs: regression
-    if: always()
+    if: always() && needs.regression.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
+      - name: Find previous Allure history
+        id: previous-history
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch =
+              context.payload.pull_request?.head.ref ??
+              context.ref.replace(/^refs\/heads\//, "");
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "tests.yml",
+              branch,
+              per_page: 100,
+            });
+
+            for (const run of data.workflow_runs) {
+              if (String(run.id) === String(context.runId) || run.status !== "completed") {
+                continue;
+              }
+
+              const artifacts = await github.paginate(
+                github.rest.actions.listWorkflowRunArtifacts,
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id,
+                  per_page: 100,
+                },
+              );
+              if (artifacts.some((artifact) => artifact.name === "allure-history" && !artifact.expired)) {
+                core.setOutput("run_id", String(run.id));
+                core.info(`Restoring Allure history from run ${run.id}.`);
+                return;
+              }
+            }
+
+            core.setOutput("run_id", "");
+            core.info("No previous Allure history artifact found.");
       - uses: actions/download-artifact@v4
         with:
           pattern: blob-*
           path: all-blob-reports
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+      - name: Restore Allure history
+        if: steps.previous-history.outputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-history
+          path: allure-results/history
+          run-id: ${{ steps.previous-history.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: npx playwright merge-reports --reporter=html ./all-blob-reports
+      - run: npx allure generate allure-results --clean -o allure-report
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: full-report
           path: playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-report
+          path: allure-report/
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('allure-report/history/**') != ''
+        with:
+          name: allure-history
+          path: allure-report/history/**
+          retention-days: 90

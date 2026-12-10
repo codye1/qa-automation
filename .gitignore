@@ -4,6 +4,7 @@ coverage/
 dist/
 playwright-report/
 test-results/
+report/
 allure-results/
 allure-report/
 .env
