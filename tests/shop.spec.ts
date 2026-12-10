@@ -7,7 +7,7 @@ test(
   { tag: '@smoke' },
   async ({ inventoryPage }) => {
     await inventoryPage.product('Sauce Labs Backpack').addToCart();
-    await expect(inventoryPage.header.cartBadge).toHaveText('1');
+    await expect(inventoryPage.header.cartBadge).toHaveText('2');
   },
 );
 
@@ -21,13 +21,21 @@ test(
   'оформлення замовлення завершується подякою',
   { tag: '@smoke' },
   async ({ inventoryPage, cartPage, checkoutPage }) => {
-    await inventoryPage.product('Sauce Labs Bike Light').addToCart();
-    await inventoryPage.header.openCart();
-    await cartPage.checkout();
-    await checkoutPage.fillCustomerInfo(makeCustomer());
-    await checkoutPage.continue();
-    await checkoutPage.finish();
-    await expect(checkoutPage.completeMessage).toHaveText('Thank you for your order!');
+    await test.step('Додати товар до кошика', async () => {
+      await inventoryPage.product('Sauce Labs Bike Light').addToCart();
+    });
+
+    await test.step('Перейти до оформлення', async () => {
+      await inventoryPage.header.openCart();
+      await cartPage.checkout();
+    });
+
+    await test.step('Заповнити дані й підтвердити', async () => {
+      await checkoutPage.fillCustomerInfo(makeCustomer());
+      await checkoutPage.continue();
+      await checkoutPage.finish();
+      await expect(checkoutPage.completeMessage).toHaveText('Thank you for your order!');
+    });
   },
 );
 

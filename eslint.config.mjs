@@ -11,5 +11,15 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': 'error',
     },
   },
-  { ignores: ['node_modules/', 'coverage/', 'dist/', 'playwright-report/', 'test-results/'] },
+  {
+    ignores: [
+      'node_modules/',
+      'coverage/',
+      'dist/',
+      'playwright-report/',
+      'test-results/',
+      'allure-results/',
+      'allure-report/',
+    ],
+  },
 );

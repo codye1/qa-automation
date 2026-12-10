@@ -6,7 +6,12 @@ export default defineConfig({
   expect: { timeout: 7_000 },
   fullyParallel: true,
   retries: 0,
-  reporter: [['html', { open: 'never' }], ['list']],
+  reporter: [
+  ['list'],
+  ['html', { open: 'never' }],
+  ['allure-playwright'],
+]
+,
   use: {
     baseURL: 'https://www.saucedemo.com',
      testIdAttribute: 'data-test',
